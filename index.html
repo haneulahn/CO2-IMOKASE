@@ -220,6 +220,33 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
 .admin-text-button.pin-active{background:#e6e7d7;color:#45553b;border-color:#b9c5a6}
 .admin-text-button.pin-active:hover{background:#dce3ce}
 .record-tag.pinned{background:#efe7d0;color:#70553a;font-size:10px;font-weight:600}
+
+/* V12: a single caption editor, with compact per-photo admin actions. */
+.photo-edit-preview{display:flex;align-items:center;justify-content:center;padding:0 0 10px}
+.photo-edit-preview img{max-width:100%;width:auto;max-height:158px;object-fit:contain;border:1px solid var(--line);border-radius:3px}
+.photo-caption{white-space:pre-wrap;overflow-wrap:anywhere}
+.tile-content .photo-tools{gap:5px}
+.tile-content .photo-tools button{min-height:32px;padding:4px 7px;font-size:12px}
+.tile-content .photo-tools .photo-remove{color:#97645d;border-color:transparent}
+.tile-content .photo-tools .photo-remove:hover{background:#f0dfd8;color:var(--wine)}
+
+/* V13: one nickname, separate descriptions for every selected image */
+.upload-picker{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:8px 0 12px}
+.upload-picker .secondary{min-height:38px;padding:7px 14px;font-size:13px}
+.upload-count{font-size:12px;color:var(--muted)}
+.upload-items{display:flex;flex-direction:column;gap:10px}
+.upload-item{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:11px;border:1px solid var(--line);border-radius:5px;background:#f5eddd;align-items:start}
+.upload-item-image{position:relative;width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;background:#e6d9c5}
+.upload-item-fields{min-width:0}
+.upload-item-heading{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:4px}
+.upload-item-name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.upload-item-remove{min-height:30px;padding:4px 7px;font-size:11px;border:0;background:transparent;color:#97645d;flex:none}
+.upload-item-remove:hover{background:#e9dbcf;color:var(--wine)}
+.upload-item label{margin-top:3px;font-size:12px}
+.upload-item input,.upload-item textarea{margin:3px 0 5px;padding:7px 9px;font-size:16px}
+.upload-item textarea{min-height:56px}
+.upload-help{font-size:12px;color:var(--muted);margin:3px 0 12px;line-height:1.6}
+@media(max-width:390px){.upload-item{grid-template-columns:66px minmax(0,1fr);gap:9px;padding:9px}}
 </style></head><body><header><div class="header-inner"><a class="wordmark" href="#home">IMOKASE<span>VILLA 4 · DOHA</span></a><nav aria-label="주 메뉴"><a class="home-nav" href="#home">홈</a><a href="#invitation">초대장</a><a href="#archive">모임 기록</a><a href="#guestbook">방명록</a></nav></div></header>
 <main id="app"><p>식탁을 준비하고 있습니다…</p></main>
 <footer><div class="footer-mark">IMOKASE</div><p id="footerText">Good food, good people, good memories.</p><button id="adminBtn">관리자</button></footer><dialog id="modal"></dialog><dialog id="light" aria-label="사진 크게 보기"></dialog><script>
@@ -438,10 +465,25 @@ function detail(g){
  <section>${heading('그날의 한줄평','Guest notes')}<div class="paper comment-section"><div>${threadedNotes(cc,'comments',g.id)}</div><form id="commentForm">${authorField('author_name')}${area('content','그날의 추억')}<button>댓글 등록</button></form></div></section>`;
  $('#commentForm').onsubmit=e=>submitGuest(e,'comments',g.id)
 }
+// Preserve both fields from older records, collapse exact duplicate text.
+function photoCaption(p){
+ const parts=[p.caption,p.description].map(v=>String(v??'').trim()).filter(Boolean);
+ return [...new Set(parts)].join('\n')
+}
+function editPhoto(id){
+ if(!admin)return;
+ const p=photos.find(x=>String(x.id)===String(id));
+ if(!p)return;
+ dialog('<h2>사진 정보 수정</h2><div class="photo-edit-preview">'+img(p.image_url)+'</div>'+field('dish_name','요리 이름 (선택)',p.dish_name||'')+area('caption','사진 설명 (선택)',photoCaption(p)),async d=>{
+  if(!admin)throw Error('관리자만 사진 정보를 수정할 수 있습니다.');
+  const updated=check(await sb.from('photos').update({dish_name:String(d.dish_name||'').trim()||null,caption:String(d.caption||'').trim(),description:null}).eq('id',p.id).select('id').single());
+  if(!updated||String(updated.id)!==String(p.id))throw Error('사진 정보를 저장하지 못했습니다.');
+ },'수정 저장')
+}
 function gallery(pp){
  return `<div class="grid gallery">${pp.map(p=>{
  let liked=likes.some(l=>l.photo_id===p.id&&l.visitor_id===visitor);
- return `<div class="tile"><button class="photo-open" aria-label="사진 크게 보기" onclick="lightbox(${p.id})">${img(p.image_url)}</button><div class="tile-content">${p.dish_name?'<b>'+esc(p.dish_name)+'</b><div class="photo-credit">'+authorLabel(p.uploader_name,p.admin_role)+'</div>':authorLabel(p.uploader_name,p.admin_role)}<p>${esc([p.caption,p.description].filter(Boolean).join(' · '))}</p><div class="row">${btn((liked?'♥ ':'♡ ')+likes.filter(l=>l.photo_id===p.id).length,`like(${p.id})`,liked?'liked':'secondary')}${admin?btn('대표 사진',`setCover(${p.id})`,'secondary')+btn('삭제',`removePhoto(${p.id})`,'secondary'):''}</div></div></div>`
+ return `<div class="tile"><button class="photo-open" aria-label="사진 크게 보기" onclick="lightbox(${p.id})">${img(p.image_url)}</button><div class="tile-content">${p.dish_name?'<b>'+esc(p.dish_name)+'</b><div class="photo-credit">'+authorLabel(p.uploader_name,p.admin_role)+'</div>':authorLabel(p.uploader_name,p.admin_role)}${photoCaption(p)?'<p class="photo-caption">'+esc(photoCaption(p))+'</p>':''}<div class="row photo-tools">${btn((liked?'♥ ':'♡ ')+likes.filter(l=>l.photo_id===p.id).length,`like(${p.id})`,liked?'liked':'secondary')}${admin?btn('수정',`editPhoto(${p.id})`,'secondary')+btn('대표 사진',`setCover(${p.id})`,'secondary')+btn('삭제',`removePhoto(${p.id})`,'secondary photo-remove'):''}</div></div></div>`
  }).join('')||'<div class="gallery-empty">아직 사진이 없습니다.</div>'}</div>`
 }
 let lightboxState=null;
@@ -470,7 +512,7 @@ function lightbox(id){
  if(!current)return;
  const list=photos.filter(p=>p.gathering_id===current.id&&url(p.image_url)).sort((a,b)=>Number(!!b.is_official)-Number(!!a.is_official)||(a.sort_order||0)-(b.sort_order||0)||a.id-b.id);
  const index=list.findIndex(p=>String(p.id)===String(id));
- openLightbox(list.map(p=>({markup:img(p.image_url).replace('loading="lazy"','loading="eager"'),caption:p.caption||''})),index)
+ openLightbox(list.map(p=>({markup:img(p.image_url).replace('loading="lazy"','loading="eager"'),caption:photoCaption(p)})),index)
 }
 $('#light').addEventListener('keydown',e=>{
  if(!$('#light').open)return;
@@ -496,7 +538,70 @@ async function submitGuest(e,t,id=null,parentId=null){
  }catch(err){fail(err.message||'등록하지 못했습니다.')}
  finally{if(button)button.disabled=false}
 }
-async function like(id){await action(async()=>{if(likes.some(l=>l.photo_id===id&&l.visitor_id===visitor))return alert('이미 좋아요를 남겼어요.');check(await sb.from('photo_likes').insert({photo_id:id,visitor_id:visitor}));await load()})}async function compress(file){let bitmap=await createImageBitmap(file);let scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');c.width=Math.round(bitmap.width*scale);c.height=Math.round(bitmap.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);bitmap.close();return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('이미지 변환 실패')),'image/jpeg',.85))}async function store(file,folder){let blob=await compress(file),path=folder+'/'+crypto.randomUUID()+'.jpg';check(await sb.storage.from('imokase-photos').upload(path,blob,{contentType:'image/jpeg'}));return {path,url:sb.storage.from('imokase-photos').getPublicUrl(path).data.publicUrl}}function upload(id,official=false){const g=events.find(x=>String(x.id)===String(id)),practice=recordType(g)==='practice';if(!g||(!admin&&(practice||g.status!=='archived')))return alert('이모들만 사진을 올릴 수 있는 기록이에요.');dialog('<h2>사진 올리기</h2>'+authorField('uploader_name')+field('caption','사진 설명')+(admin?field('dish_name','요리 이름')+area('description','요리 설명')+(practice?'':'<label><input style="width:auto" type="checkbox" name="official" '+(official?'checked':'')+'> 공식 사진</label>'):'')+'<label>사진 선택<input type="file" name="files" accept="image/*" multiple required></label>',async(d,f)=>{d.uploader_name=d.uploader_name.trim();if(!d.uploader_name||d.uploader_name.length>40)throw Error('닉네임은 1~40자로 입력해주세요.');if(!admin&&reservedNick(d.uploader_name))throw Error('이 닉네임은 이모 전용이에요. 다른 닉네임을 입력해 주세요.');if(f.elements.files.files.length>10)throw Error('한 번에 사진 10장까지 등록할 수 있습니다.');for(let file of f.elements.files.files){let s=await store(file,admin?'official':'guest');check(await sb.from('photos').insert({gathering_id:id,uploader_name:d.uploader_name,caption:d.caption,dish_name:d.dish_name||null,description:d.description||null,is_official:practice||!!d.official,image_url:s.url,storage_path:s.path}))}if(!admin)localStorage.setItem('imokase_nick',d.uploader_name)},'사진 등록')}function editSettings(){dialog('<h2>홈페이지 소개 수정</h2>'+['site_title','english_title','subtitle','opening_hours','closed_days','price_info','hosts','footer_text'].map((k,i)=>field(k,['제목','영문 제목','부제','영업시간','정기휴무','가격','운영진','인사말'][i],(k==='subtitle'?displaySubtitle():k==='hosts'?displayHosts():settings[k]))).join('')+area('introduction','소개말',settings.introduction)+'<label>로고 변경<input type="file" name="logo" accept="image/*"></label><label>메인 사진 변경<input type="file" name="hero" accept="image/*"></label>',async(d,f)=>{delete d.logo;delete d.hero;for(let k of ['logo','hero'])if(f.elements[k].files.length)d[k+'_url']=(await store(f.elements[k].files[0],'official')).url;check(await sb.from('site_settings').update(d).eq('id',1))})}function eventDateFields(g){
+async function like(id){await action(async()=>{if(likes.some(l=>l.photo_id===id&&l.visitor_id===visitor))return alert('이미 좋아요를 남겼어요.');check(await sb.from('photo_likes').insert({photo_id:id,visitor_id:visitor}));await load()})}async function compress(file){let bitmap=await createImageBitmap(file);let scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');c.width=Math.round(bitmap.width*scale);c.height=Math.round(bitmap.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);bitmap.close();return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('이미지 변환 실패')),'image/jpeg',.85))}async function store(file,folder){let blob=await compress(file),path=folder+'/'+crypto.randomUUID()+'.jpg';check(await sb.storage.from('imokase-photos').upload(path,blob,{contentType:'image/jpeg'}));return {path,url:sb.storage.from('imokase-photos').getPublicUrl(path).data.publicUrl}}function uploadItemMarkup(item,index,isAdmin,busy){
+ const disabled=busy?' disabled':'';
+ const title=isAdmin?'<label>요리 이름 (선택)<input type="text" data-item="'+item.key+'" data-value="dish_name" value="'+esc(item.dish_name)+'"'+disabled+'></label>':'';
+ return '<div class="upload-item"><img class="upload-item-image" src="'+esc(item.preview)+'" alt="선택한 사진 '+(index+1)+'"><div class="upload-item-fields"><div class="upload-item-heading"><span class="upload-item-name" title="'+esc(item.file.name)+'">사진 '+(index+1)+' · '+esc(item.file.name)+'</span><button type="button" class="upload-item-remove" data-remove="'+item.key+'"'+disabled+' aria-label="사진 '+(index+1)+' 선택 취소">제거</button></div>'+title+'<label>사진 설명 (선택)<textarea rows="2" data-item="'+item.key+'" data-value="caption" placeholder="이 사진에 남길 이야기"'+disabled+'>'+esc(item.caption)+'</textarea></label></div></div>'
+}
+function upload(id,official=false){
+ const g=events.find(x=>String(x.id)===String(id)),practice=recordType(g)==='practice',isAdmin=admin;
+ if(!g||(!isAdmin&&(practice||g.status!=='archived')))return alert('이모들만 사진을 올릴 수 있는 기록이에요.');
+ const items=[];let serial=0,busy=false,registered=0;
+ dialog('<h2>사진 올리기</h2>'+authorField('uploader_name')+(isAdmin&&!practice?'<label><input style="width:auto" type="checkbox" name="official" '+(official?'checked':'')+'> 공식 사진</label>':'')+'<div class="upload-picker"><button type="button" class="secondary" id="upload-pick-button">사진 선택</button><span id="upload-count" class="upload-count" aria-live="polite">0 / 10장</span><input type="file" id="upload-files" accept="image/*" multiple hidden></div><p class="upload-help" id="upload-help">사진을 선택하면 사진별 설명을 입력할 수 있어요.</p><div class="upload-items" id="upload-items"></div>',async(d,f)=>{
+  d.uploader_name=String(d.uploader_name||'').trim();
+  if(!d.uploader_name||d.uploader_name.length>40)throw Error('닉네임은 1~40자로 입력해주세요.');
+  if(!admin&&reservedNick(d.uploader_name))throw Error('이 닉네임은 이모 전용이에요. 다른 닉네임을 입력해 주세요.');
+  if(!admin&&(practice||g.status!=='archived'))throw Error('이모들만 사진을 올릴 수 있는 기록이에요.');
+  if(!items.length)throw Error('사진을 한 장 이상 선택해 주세요.');
+  busy=true;renderUpload();setCloseDisabled(true);
+  try{
+   for(const item of [...items]){
+    // Successfully inserted records are removed from the pending list to avoid duplicate uploads on retry.
+    if(!item.stored)item.stored=await store(item.file,isAdmin?'official':'guest');
+    check(await sb.from('photos').insert({gathering_id:id,uploader_name:d.uploader_name,caption:item.caption.trim(),dish_name:isAdmin?item.dish_name.trim()||null:null,description:null,is_official:practice||(isAdmin&&!!d.official),image_url:item.stored.url,storage_path:item.stored.path}));
+    URL.revokeObjectURL(item.preview);
+    items.splice(items.indexOf(item),1);registered++;renderUpload();
+   }
+   if(!isAdmin)localStorage.setItem('imokase_nick',d.uploader_name);
+  }finally{busy=false;setCloseDisabled(false);renderUpload()}
+ },'사진 등록');
+ const form=$('#editForm'),fileInput=$('#upload-files'),pick=$('#upload-pick-button'),list=$('#upload-items'),count=$('#upload-count'),help=$('#upload-help');
+ function setCloseDisabled(disabled){const close=form.querySelector('.row > button[type=button]');if(close)close.disabled=disabled}
+ function renderUpload(){
+  list.innerHTML=items.map((item,index)=>uploadItemMarkup(item,index,isAdmin,busy)).join('');
+  pick.disabled=busy||items.length+registered>=10;
+  pick.textContent=items.length||registered?'사진 더 추가':'사진 선택';
+  count.textContent=busy?(registered+'장 등록 완료 · '+items.length+'장 남음'):(items.length+'장 선택'+(registered?' · '+registered+'장 등록 완료':'')+' / 최대 10장');
+  help.textContent=items.length?'사진별 설명은 선택사항이에요. 비워두어도 등록할 수 있어요.':'사진을 선택하면 사진별 설명을 입력할 수 있어요.';
+ }
+ pick.addEventListener('click',()=>{if(!busy)fileInput.click()});
+ fileInput.addEventListener('change',()=>{
+  if(busy)return;
+  let excluded=0;
+  for(const file of Array.from(fileInput.files||[])){
+   if(items.length+registered>=10){excluded++;continue}
+   if(items.some(item=>item.file.name===file.name&&item.file.size===file.size&&item.file.lastModified===file.lastModified))continue;
+   const preview=URL.createObjectURL(file);
+   items.push({key:++serial,file,preview,caption:'',dish_name:'',stored:null});
+  }
+  fileInput.value='';renderUpload();if(excluded)help.textContent='한 번에 최대 10장까지 등록할 수 있어요. 초과 사진은 제외했어요.';
+ });
+ list.addEventListener('input',e=>{
+  const key=e.target.dataset?.item,field=e.target.dataset?.value;
+  const item=items.find(x=>String(x.key)===key);
+  if(item&&!busy&&['caption','dish_name'].includes(field))item[field]=e.target.value;
+ });
+ list.addEventListener('click',e=>{
+  const control=e.target.closest('[data-remove]');if(!control||busy)return;
+  const index=items.findIndex(item=>String(item.key)===control.dataset.remove);if(index<0)return;
+  URL.revokeObjectURL(items[index].preview);items.splice(index,1);renderUpload();
+ });
+ const cancelWhileBusy=e=>{if(busy)e.preventDefault()};
+ modal.addEventListener('cancel',cancelWhileBusy);
+ modal.addEventListener('close',()=>{modal.removeEventListener('cancel',cancelWhileBusy);for(const item of items)URL.revokeObjectURL(item.preview)},{once:true});
+ renderUpload();
+}
+function editSettings(){dialog('<h2>홈페이지 소개 수정</h2>'+['site_title','english_title','subtitle','opening_hours','closed_days','price_info','hosts','footer_text'].map((k,i)=>field(k,['제목','영문 제목','부제','영업시간','정기휴무','가격','운영진','인사말'][i],(k==='subtitle'?displaySubtitle():k==='hosts'?displayHosts():settings[k]))).join('')+area('introduction','소개말',settings.introduction)+'<label>로고 변경<input type="file" name="logo" accept="image/*"></label><label>메인 사진 변경<input type="file" name="hero" accept="image/*"></label>',async(d,f)=>{delete d.logo;delete d.hero;for(let k of ['logo','hero'])if(f.elements[k].files.length)d[k+'_url']=(await store(f.elements[k].files[0],'official')).url;check(await sb.from('site_settings').update(d).eq('id',1))})}function eventDateFields(g){
  const parsed=parseEventDate(g),local=parsed?.local||'',day=local.slice(0,10),hour=parsed?.hasTime?local.slice(11,13):'',minute=parsed?.hasTime?local.slice(14,16):'';
  const options=(values,selected,suffix)=>values.map(n=>{const value=String(n).padStart(2,'0');return '<option value="'+value+'" '+(selected===value?'selected':'')+'>'+value+suffix+'</option>'}).join('');
  const minuteOptions=['00','30'];if(minute&&!minuteOptions.includes(minute))minuteOptions.push(minute);minuteOptions.sort();
