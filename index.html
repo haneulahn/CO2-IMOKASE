@@ -169,6 +169,52 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
 .event-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .event-time-fields select{min-width:0;font-size:16px}
 @media(max-width:390px){.event-calendar{grid-template-columns:1fr}.event-calendar button{justify-self:start}}
+
+/* V10: compact administration, contextual controls instead of a growing list */
+#modal:has(.admin-home){width:min(92vw,410px);padding:22px 24px}
+#modal:has(.draft-panel),#modal:has(.rsvp-panel){width:min(92vw,510px);padding:22px 24px}
+.admin-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.admin-panel-head h2{font-size:23px;margin:0;line-height:1.4}
+.admin-panel-head .admin-close{flex:none;background:transparent;border:0;color:var(--muted);padding:0;min-height:34px;width:34px;line-height:1;font-size:25px;font-weight:400;border-radius:50%}
+.admin-panel-head .admin-close:hover{background:#eaddc9;color:var(--wine)}
+.admin-home .admin-identity{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 9px;font-size:13px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:transparent}
+.admin-home .admin-identity .admin-session{font-size:12px;color:var(--muted);margin-left:auto}
+.admin-menu-links{display:flex;flex-direction:column}
+.admin-menu-links button,.draft-link{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:0;border-bottom:1px solid #e5d9c8;border-radius:0;color:var(--ink);font-size:14px;font-weight:500;min-height:44px;padding:10px 2px;box-shadow:none}
+.admin-menu-links button:last-child,.draft-link:last-child{border-bottom:0}
+.admin-menu-links button:hover,.draft-link:hover{color:var(--wine);background:#eee5d7}
+.admin-menu-links button .menu-arrow,.draft-link .menu-arrow{font-size:17px;color:#9a8267;font-weight:400;flex:none}
+.admin-menu-links .create-action{color:var(--wine);font-weight:700}
+.admin-menu-links .logout-action{font-size:13px;color:var(--muted)}
+.admin-count{font-size:12px;color:var(--muted);margin-left:auto;font-weight:400}
+.draft-list{max-height:55dvh;overflow-y:auto}
+.draft-link{min-height:57px;gap:12px;padding:10px 3px}
+.draft-link .draft-label{display:grid;gap:2px;min-width:0}
+.draft-link .draft-label b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.draft-link .draft-label small{font-size:11px;color:var(--muted)}
+.admin-text-button{background:transparent;color:var(--wine);border:1px solid #d8c7ad;border-radius:4px;min-height:34px;padding:5px 10px;font-size:12px;line-height:1.4;font-weight:600;box-shadow:none;white-space:nowrap}
+.admin-text-button:hover{background:#eaddc9;color:var(--wine)}
+.admin-text-button.danger{color:#97645d;border-color:transparent}
+.admin-text-button.danger:hover{background:#f0dfd8;color:var(--wine-dark)}
+.admin-post-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px}
+.detail-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:3px 0 17px}
+.detail-topbar .back{margin:0}
+.detail-topbar .admin-post-tools{margin-left:auto}
+.invite-main .admin-post-tools{margin-top:13px;justify-content:flex-start}
+.draft-state{display:inline-block;border:1px solid #d8c7ad;font-size:11px;color:var(--muted);padding:2px 7px;margin-left:7px;border-radius:4px;vertical-align:middle}
+/* Compact dialog confirmation controls – do not change guest-facing form actions */
+#editForm>.row{justify-content:flex-end;gap:8px;margin-top:12px}
+#editForm>.row>button{flex:0 0 auto;width:auto;min-height:38px;padding:7px 17px;font-size:13px;margin:0}
+.rsvp-panel .rsvp-admin-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rsvp-panel .rsvp-admin-line .row{margin:0;gap:5px;flex-wrap:nowrap}
+.rsvp-panel .rsvp-admin-line select{width:auto;max-width:115px;padding:6px;margin:0;font-size:12px}
+.rsvp-panel .rsvp-admin-line .row button{flex:none}
+.rsvp-panel .rsvp-admin-line b{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:480px){
+ #modal:has(.admin-home),#modal:has(.draft-panel),#modal:has(.rsvp-panel){padding:18px}
+ .admin-post-tools{gap:4px}.admin-text-button{padding:6px 8px;font-size:12px;min-height:36px}
+ .rsvp-panel .rsvp-admin-line{grid-template-columns:1fr}.rsvp-panel .rsvp-admin-line .row{justify-content:flex-start}
+}
 </style></head><body><header><div class="header-inner"><a class="wordmark" href="#home">IMOKASE<span>VILLA 4 · DOHA</span></a><nav aria-label="주 메뉴"><a class="home-nav" href="#home">홈</a><a href="#invitation">초대장</a><a href="#archive">모임 기록</a><a href="#guestbook">방명록</a></nav></div></header>
 <main id="app"><p>식탁을 준비하고 있습니다…</p></main>
 <footer><div class="footer-mark">IMOKASE</div><p id="footerText">Good food, good people, good memories.</p><button id="adminBtn">관리자</button></footer><dialog id="modal"></dialog><dialog id="light" aria-label="사진 크게 보기"></dialog><script>
@@ -300,7 +346,7 @@ function archiveCard(g,featured=false){
  return `<a class="archive-card ${featured?'featured':''}" href="#event-${g.id}"><div class="archive-media">${img(image)||'<div class="placeholder"><div>IMOKASE<span>사진 준비 중</span></div></div>'}</div><div class="archive-meta"><div class="archive-type-line">${recordBadge(g)}<span class="eyebrow">${esc(eventDate(g))}</span></div><h3>${esc(g.title)}</h3>${g.theme?'<p>'+esc(g.theme)+'</p>':''}${g.menu_list?'<p class="summary">'+esc(g.menu_list)+'</p>':''}<div class="meta-bottom"><span>사진 ${pp} · 댓글 ${cc}</span><span class="read-link">기록 읽기 →</span></div></div></a>`
 }
 function render(){
- let id=location.hash.match(/^#event-(\d+)$/);current=id?events.find(g=>String(g.id)===id[1]):null;
+ let id=location.hash.match(/^#event-(\d+)$/);current=id?events.find(g=>String(g.id)===id[1]&&(admin||g.status!=='draft')):null;
  $('#adminBtn').textContent=admin?'관리자 메뉴 · '+(adminNickname()||'이모'):'관리자';
  $('#footerText').textContent=settings.footer_text||'Good food, good people, good memories.';
  if(current){detail(current);return}
@@ -342,13 +388,21 @@ function toggleReply(t,id,force){
  if(open)requestAnimationFrame(()=>b.querySelector('textarea[name=content]')?.focus({preventScroll:true}));
  else control?.focus({preventScroll:true});
 }
+function postAdminTools(g,invitation=false){
+ if(!admin)return '';
+ const id=Number(g.id);
+ const edit='<button type="button" class="admin-text-button" onclick="editEvent('+id+')">'+(invitation?'초대장 수정':'글 수정')+'</button>';
+ const roster=recordType(g)==='official'?'<button type="button" class="admin-text-button" onclick="adminRsvp('+id+')">참석 명단</button>':'';
+ const remove='<button type="button" class="admin-text-button danger" onclick="deleteEvent('+id+')">삭제</button>';
+ return '<div class="admin-post-tools" aria-label="관리자 글 관리">'+edit+roster+remove+'</div>'
+}
 function invite(g){
  let rr=rsvps.filter(r=>r.gathering_id===g.id);
- return `<article class="paper invitation"><div class="invite-main"><div class="eyebrow">초대장</div><h3>${esc(g.title)}</h3>${img(g.invitation_url,'cover')}<dl class="invite-info">${[['일시',eventDate(g)],['장소',g.location],['드레스코드',g.dress_code||'자유'],['테마',g.theme]].filter(([,v])=>v).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')}</dl>${admin?btn('초대장 수정',`editEvent(${g.id})`,'secondary'):''}</div><div class="invite-side"><h4>참석 여부</h4>${g.rsvp_open?rsvpForm(g.id):'<p class="blank">참석 신청 마감</p>'}${rsvpSummary(rr)}</div></article>`
+ return `<article class="paper invitation"><div class="invite-main"><div class="eyebrow">초대장</div><h3>${esc(g.title)}</h3>${img(g.invitation_url,'cover')}<dl class="invite-info">${[['일시',eventDate(g)],['장소',g.location],['드레스코드',g.dress_code||'자유'],['테마',g.theme]].filter(([,v])=>v).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')}</dl>${postAdminTools(g,true)}</div><div class="invite-side"><h4>참석 여부</h4>${g.rsvp_open?rsvpForm(g.id):'<p class="blank">참석 신청 마감</p>'}${rsvpSummary(rr)}</div></article>`
 }
 function detail(g){
  let pp=photos.filter(p=>p.gathering_id===g.id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.id-b.id),cc=comments.filter(c=>c.gathering_id===g.id);
- app.innerHTML=`<a class="back" href="#archive">← 지난 식탁으로</a><section class="paper detail-hero">${recordBadge(g)}<h2>${esc(g.title)}</h2><p>${esc(eventDate(g))} · ${esc(g.location)}</p>${img(cover(g),'cover')}${admin?btn('기록 수정',`editEvent(${g.id})`,'secondary'):''}</section><div class="detail-info"><section class="paper detail-menu center"><span class="eyebrow">Menu du jour</span><h3>오늘의 차림표</h3><hr class="rule"><div class="menu">${esc(g.menu_list||'아직 메뉴 기록이 없습니다.')}</div></section><section class="paper detail-story"><span class="eyebrow">At the table</span><h3>그날의 이야기</h3><p>${esc(g.story||'아직 기록된 이야기가 없습니다.')}</p>${img(g.invitation_url,'cover')}</section></div>
+ app.innerHTML=`<div class="detail-topbar"><a class="back" href="${g.status==='upcoming'?'#invitation':'#archive'}">← ${g.status==='upcoming'?'초대장으로':'지난 식탁으로'}</a>${postAdminTools(g)}</div><section class="paper detail-hero">${recordBadge(g)}${admin&&g.status==='draft'?'<span class="draft-state">작성 중 · 비공개</span>':''}<h2>${esc(g.title)}</h2><p>${esc(eventDate(g))} · ${esc(g.location)}</p>${img(cover(g),'cover')}</section><div class="detail-info"><section class="paper detail-menu center"><span class="eyebrow">Menu du jour</span><h3>오늘의 차림표</h3><hr class="rule"><div class="menu">${esc(g.menu_list||'아직 메뉴 기록이 없습니다.')}</div></section><section class="paper detail-story"><span class="eyebrow">At the table</span><h3>그날의 이야기</h3><p>${esc(g.story||'아직 기록된 이야기가 없습니다.')}</p>${img(g.invitation_url,'cover')}</section></div>
  ${recordType(g)==='practice'? `<section>${heading('이모들의 사부작 사진','From the kitchen','',admin?btn('사진 추가',`upload(${g.id},true)`):'')}${gallery(pp)}</section>`: `<section>${heading('이모카세 공식 사진','From the kitchen','',admin?btn('공식 사진 추가',`upload(${g.id},true)`):'')}${gallery(pp.filter(p=>p.is_official))}</section><section>${heading('함께 남긴 순간들','Guest gallery','',btn('사진 올리기',`upload(${g.id})`))}${gallery(pp.filter(p=>!p.is_official))}</section>`}
  <section>${heading('그날의 한줄평','Guest notes')}<div class="paper comment-section"><div>${threadedNotes(cc,'comments',g.id)}</div><form id="commentForm">${authorField('author_name')}${area('content','그날의 추억')}<button>댓글 등록</button></form></div></section>`;
  $('#commentForm').onsubmit=e=>submitGuest(e,'comments',g.id)
@@ -426,6 +480,7 @@ function eventDatePayload(d){
  delete d.event_day;delete d.event_hour;delete d.event_minute;
 }
 function editEvent(id,initialStatus='draft'){
+ if(!admin)return;
  const g=events.find(x=>String(x.id)===String(id))||{},type=recordType(g);
  const typeField='<label>기록 유형<select name="record_type" onchange="syncEventType()"><option value="official" '+(type==='official'?'selected':'')+'>공식 모임</option><option value="practice" '+(type==='practice'?'selected':'')+'>이모들의 사부작</option></select></label>';
  dialog('<h2>'+(id?'기록 수정':'새 식탁 기록')+'</h2>'+typeField+field('title','기록 제목',g.title)+eventDateFields(g)+field('location','장소',g.location||'Villa 4')+field('theme','테마',g.theme)+area('menu_list','메뉴 (한 줄씩)',g.menu_list)+area('story','그날의 이야기',g.story)+`<label>상태<select name="status">${['draft','upcoming','archived'].map((v,i)=>'<option value="'+v+'" '+(v===(g.status||initialStatus)?'selected':'')+'>'+['작성 중','초대 중','지난 식탁'][i]+'</option>').join('')}</select></label><div class="event-options" id="official-options">${field('dress_code','드레스코드',g.dress_code)}<label><input type="checkbox" style="width:auto" name="rsvp_open" ${g.rsvp_open?'checked':''}> 참석 신청 열기</label><label>초대장 이미지<input type="file" name="invitation" accept="image/*"></label></div><label>대표 사진<input type="file" name="cover" accept="image/*"></label>`,async(d,f)=>{
@@ -444,14 +499,46 @@ function syncEventType(){
  if(practice&&status.value==='upcoming')status.value='archived';
  const options=$('#official-options');options.hidden=practice;options.querySelectorAll('input').forEach(i=>i.disabled=practice)
 }
-async function removeRow(t,id){const source=t==='comments'?comments:t==='guestbook'?notes:[];const hasReplies=source.some(r=>String(r.parent_id)===String(id));if(confirm(hasReplies?'원댓글과 연결된 답글도 함께 삭제할까요?':'삭제할까요?'))await action(async()=>{check(await sb.from(t).delete().eq('id',id));await load()})}async function removePhoto(id){if(!confirm('사진을 삭제할까요?'))return;await action(async()=>{let p=photos.find(x=>x.id===id);check(await sb.from('photos').delete().eq('id',id));if(p.storage_path)check(await sb.storage.from('imokase-photos').remove([p.storage_path]));await load()})}async function setCover(id){await action(async()=>{let p=photos.find(x=>x.id===id);check(await sb.from('gatherings').update({cover_url:p.image_url}).eq('id',p.gathering_id));await load()})}$('#adminBtn').onclick=()=>{if(!admin){dialog('<h2>관리자 로그인</h2>'+field('email','이메일','','email')+field('password','비밀번호','','password')+'<button type="button" class="secondary" onclick="forgotPassword()">비밀번호를 잊으셨나요?</button>',async d=>{check(await sb.auth.signInWithPassword(d));if(!check(await sb.rpc('is_imokase_admin'))){await sb.auth.signOut();throw Error('관리자 계정이 아닙니다.')}},'로그인');return}modal.innerHTML=`<h2>관리자 메뉴</h2><div class="admin-identity">${authorLabel(adminNickname(),adminRole)} 계정으로 로그인 중</div><div class="row">${btn('새 모임',"modal.close();editEvent()")} ${btn('소개 수정',"modal.close();editSettings()")} ${btn('내 비밀번호 변경','modal.close();passwordForm(false)')} ${btn('로그아웃',"action(async()=>{await sb.auth.signOut();modal.close();await load()})")}</div>${events.map(g=>`<p>${esc(g.title)} · ${recordLabel(g)} · ${esc(eventDate(g))} · ${esc(g.status)} ${btn('수정',`modal.close();editEvent(${g.id})`)} ${recordType(g)==='official'?btn('참석 명단',`adminRsvp(${g.id})`):''} ${btn('삭제',`deleteEvent(${g.id})`,'secondary')}</p>`).join('')}${btn('닫기','modal.close()','secondary')}`;modal.showModal()};function adminRsvp(id){
- modal.innerHTML='<h2>참석 명단</h2>'+rsvps.filter(r=>r.gathering_id===id).map(r=>`<div class="rsvp-admin-line"><b>${esc(r.nickname)}</b><div class="row"><select aria-label="참석 상태" id="rsvp-admin-${r.id}">${RSVP_OPTIONS.map(([v,label])=>`<option value="${v}" ${rsvpStatus(r)===v?'selected':''}>${label}</option>`).join('')}</select>${btn('변경',`changeRsvp(${r.id},${id})`)} ${btn('삭제',`deleteRsvp(${r.id},${id})`,'secondary')}</div></div>`).join('')+btn('닫기','modal.close()')
+async function removeRow(t,id){const source=t==='comments'?comments:t==='guestbook'?notes:[];const hasReplies=source.some(r=>String(r.parent_id)===String(id));if(confirm(hasReplies?'원댓글과 연결된 답글도 함께 삭제할까요?':'삭제할까요?'))await action(async()=>{check(await sb.from(t).delete().eq('id',id));await load()})}async function removePhoto(id){if(!confirm('사진을 삭제할까요?'))return;await action(async()=>{let p=photos.find(x=>x.id===id);check(await sb.from('photos').delete().eq('id',id));if(p.storage_path)check(await sb.storage.from('imokase-photos').remove([p.storage_path]));await load()})}async function setCover(id){await action(async()=>{let p=photos.find(x=>x.id===id);check(await sb.from('gatherings').update({cover_url:p.image_url}).eq('id',p.gathering_id));await load()})}function panelHead(title){
+ return '<div class="admin-panel-head"><h2>'+esc(title)+'</h2><button type="button" class="admin-close" aria-label="닫기" onclick="modal.close()">×</button></div>'
+}
+function menuAction(label,fn,cls='',count=''){
+ return '<button type="button" class="'+cls+'" onclick="'+fn+'"><span>'+label+'</span>'+(count!==''?'<span class="admin-count">'+count+'</span>':'')+'<span class="menu-arrow" aria-hidden="true">›</span></button>'
+}
+function openAdminMenu(){
+ if(!admin)return;
+ const count=events.filter(g=>g.status==='draft').length;
+ modal.innerHTML='<div class="admin-home">'+panelHead('관리자 메뉴')+'<div class="admin-identity">'+authorLabel(adminNickname(),adminRole)+'<span class="admin-session">로그인 중</span></div><div class="admin-menu-links">'+
+  menuAction('+ 새 식탁 기록','modal.close();editEvent()','create-action')+
+  menuAction('작성 중인 글','openDrafts()','',count)+
+  menuAction('홈페이지 소개 수정','modal.close();editSettings()')+
+  menuAction('내 비밀번호 변경','modal.close();passwordForm(false)')+
+  menuAction('로그아웃','logoutAdmin()','logout-action')+
+  '</div></div>';
+ if(!modal.open)modal.showModal()
+}
+async function logoutAdmin(){await action(async()=>{check(await sb.auth.signOut());modal.close();if(current?.status==='draft')location.hash='archive';await load()})}
+function openDrafts(){
+ if(!admin)return;
+ const drafts=events.filter(g=>g.status==='draft').sort(newestEvent);
+ modal.innerHTML='<div class="draft-panel">'+panelHead('작성 중인 글')+'<div class="draft-list">'+(drafts.length?drafts.map(g=>'<button type="button" class="draft-link" onclick="openDraft('+Number(g.id)+')"><span class="draft-label"><b>'+esc(g.title||'제목 없는 기록')+'</b><small>'+esc(recordLabel(g))+' · '+esc(eventDate(g))+'</small></span><span class="menu-arrow" aria-hidden="true">›</span></button>').join(''):'<p class="blank">작성 중인 글이 없습니다.</p>')+'</div><button class="admin-text-button" type="button" style="margin-top:13px" onclick="openAdminMenu()">‹ 관리자 메뉴</button></div>';
+ if(!modal.open)modal.showModal()
+}
+function openDraft(id){if(!admin||!events.some(g=>String(g.id)===String(id)&&g.status==='draft'))return;modal.close();location.hash='#event-'+id;render();window.scrollTo({top:0,behavior:'instant'})}
+$('#adminBtn').onclick=()=>{if(!admin){dialog('<h2>관리자 로그인</h2>'+field('email','이메일','','email')+field('password','비밀번호','','password')+'<button type="button" class="secondary" onclick="forgotPassword()">비밀번호를 잊으셨나요?</button>',async d=>{check(await sb.auth.signInWithPassword(d));if(!check(await sb.rpc('is_imokase_admin'))){await sb.auth.signOut();throw Error('관리자 계정이 아닙니다.')}},'로그인');return}openAdminMenu()};
+function adminRsvp(id){
+ if(!admin)return;
+ const g=events.find(g=>String(g.id)===String(id));
+ if(!g||recordType(g)!=='official')return;
+ const list=rsvps.filter(r=>String(r.gathering_id)===String(id));
+ modal.innerHTML='<div class="rsvp-panel">'+panelHead('참석 명단')+'<p class="blank">'+esc(g.title)+' · 응답 '+list.length+'건</p>'+(list.length?list.map(r=>`<div class="rsvp-admin-line"><b>${esc(r.nickname)}</b><div class="row"><select aria-label="참석 상태" id="rsvp-admin-${r.id}">${RSVP_OPTIONS.map(([v,label])=>`<option value="${v}" ${rsvpStatus(r)===v?'selected':''}>${label}</option>`).join('')}</select><button type="button" class="admin-text-button" onclick="changeRsvp(${r.id},${id})">변경</button><button type="button" class="admin-text-button danger" onclick="deleteRsvp(${r.id},${id})">삭제</button></div></div>`).join(''):'<p class="blank">아직 참석 응답이 없습니다.</p>')+'</div>';
+ if(!modal.open)modal.showModal()
 }
 async function changeRsvp(id,g){
  let value=$('#rsvp-admin-'+id).value;
  await action(async()=>{check(await sb.from('rsvps').update({attending:value==='attending',response:value}).eq('id',id));await load();adminRsvp(g)})
 }
-async function deleteRsvp(id,g){await action(async()=>{check(await sb.from('rsvps').delete().eq('id',id));await load();adminRsvp(g)})}async function deleteEvent(id){if(!confirm('모임과 연결된 댓글 및 사진 기록을 삭제할까요?'))return;await action(async()=>{let pp=photos.filter(p=>p.gathering_id===id);check(await sb.from('comments').delete().eq('gathering_id',id));check(await sb.from('photos').delete().eq('gathering_id',id));check(await sb.from('gatherings').delete().eq('id',id));let paths=pp.map(p=>p.storage_path).filter(Boolean);if(paths.length)check(await sb.storage.from('imokase-photos').remove(paths));modal.close();location.hash='archive';await load()})}window.addEventListener('hashchange',()=>{render();if(location.hash==='#home'||!location.hash||(location.hash.startsWith('#event-')||location.hash.startsWith('#sample-')))window.scrollTo({top:0,behavior:'instant'})});
+async function deleteRsvp(id,g){if(!admin||!confirm('이 참석 응답을 삭제할까요?'))return;await action(async()=>{check(await sb.from('rsvps').delete().eq('id',id));await load();adminRsvp(g)})}async function deleteEvent(id){if(!admin)return;const g=events.find(g=>String(g.id)===String(id));if(!g||!confirm('“'+g.title+'” 기록과 연결된 댓글 및 사진을 삭제할까요? 삭제한 내용은 복구하기 어렵습니다.'))return;await action(async()=>{let pp=photos.filter(p=>p.gathering_id===id);check(await sb.from('comments').delete().eq('gathering_id',id));check(await sb.from('photos').delete().eq('gathering_id',id));check(await sb.from('gatherings').delete().eq('id',id));let paths=pp.map(p=>p.storage_path).filter(Boolean);if(paths.length)check(await sb.storage.from('imokase-photos').remove(paths));if(modal.open)modal.close();location.hash=g.status==='upcoming'?'invitation':'archive';await load()})}window.addEventListener('hashchange',()=>{render();if(location.hash==='#home'||!location.hash||(location.hash.startsWith('#event-')||location.hash.startsWith('#sample-')))window.scrollTo({top:0,behavior:'instant'})});
 function forgotPassword(){let email=modal.querySelector('[name=email]')?.value||'';modal.close();dialog('<h2>비밀번호 재설정</h2>'+field('email','관리자 이메일',email,'email'),async d=>{check(await sb.auth.resetPasswordForEmail(d.email.trim(),{redirectTo:'https://co2-imokase.vercel.app/'}));alert('메일을 확인해 주세요. 등록된 계정이라면 재설정 안내가 발송됩니다.')},'재설정 메일 보내기')}
 function passwordForm(recovery){if(modal.open)modal.close();dialog('<h2>'+ (recovery?'새 비밀번호 설정':'내 비밀번호 변경')+'</h2><p>다른 사이트와 겹치지 않는 12자 이상의 비밀번호를 사용하세요.</p>'+field('password','새 비밀번호','','password')+field('confirm','새 비밀번호 확인','','password'),async d=>{if(d.password.length<12)throw Error('12자 이상 입력하세요.');if(d.password!==d.confirm)throw Error('비밀번호가 일치하지 않습니다.');if(!check(await sb.rpc('is_imokase_admin')))throw Error('관리자 인증이 필요합니다.');check(await sb.auth.updateUser({password:d.password}));alert('비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해 주세요.');check(await sb.auth.signOut())},'비밀번호 저장')}
 sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')setTimeout(()=>passwordForm(true),0)});
