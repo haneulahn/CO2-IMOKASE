@@ -215,6 +215,11 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
  .admin-post-tools{gap:4px}.admin-text-button{padding:6px 8px;font-size:12px;min-height:36px}
  .rsvp-panel .rsvp-admin-line{grid-template-columns:1fr}.rsvp-panel .rsvp-admin-line .row{justify-content:flex-start}
 }
+
+/* V11: manual archive highlight (not a replacement for the separate hero photo). */
+.admin-text-button.pin-active{background:#e6e7d7;color:#45553b;border-color:#b9c5a6}
+.admin-text-button.pin-active:hover{background:#dce3ce}
+.record-tag.pinned{background:#efe7d0;color:#70553a;font-size:10px;font-weight:600}
 </style></head><body><header><div class="header-inner"><a class="wordmark" href="#home">IMOKASE<span>VILLA 4 · DOHA</span></a><nav aria-label="주 메뉴"><a class="home-nav" href="#home">홈</a><a href="#invitation">초대장</a><a href="#archive">모임 기록</a><a href="#guestbook">방명록</a></nav></div></header>
 <main id="app"><p>식탁을 준비하고 있습니다…</p></main>
 <footer><div class="footer-mark">IMOKASE</div><p id="footerText">Good food, good people, good memories.</p><button id="adminBtn">관리자</button></footer><dialog id="modal"></dialog><dialog id="light" aria-label="사진 크게 보기"></dialog><script>
@@ -331,10 +336,18 @@ function recordType(g){return g?.record_type==='practice'?'practice':'official'}
 function recordLabel(g){return recordType(g)==='practice'?'이모들의 사부작':'공식 모임'}
 function recordBadge(g){return '<span class="record-tag '+recordType(g)+'">'+recordLabel(g)+'</span>'}
 function archiveFilters(){return '<div class="archive-filters" role="group" aria-label="기록 유형">'+RECORD_TYPES.map(([key,label])=>'<button type="button" aria-pressed="'+(archiveFilter===key)+'" data-archive-filter="'+key+'" onclick="setArchiveFilter(\''+key+'\')">'+label+'</button>').join('')+'</div>'}
+function isFeaturedPinned(g){return settings.featured_gathering_id!=null&&String(settings.featured_gathering_id)===String(g.id)&&g.status==='archived'}
+function featuredEvent(past){
+ return past.find(isFeaturedPinned)||past.find(g=>recordType(g)==='official')||null
+}
 function archiveResults(){
  const past=events.filter(g=>g.status==='archived').sort(newestEvent);
  const select=past.filter(g=>archiveFilter==='all'||recordType(g)===archiveFilter);
- if(select.length)return '<div class="archive-grid">'+select.map((g,i)=>archiveCard(g,i===0)).join('')+'</div>';
+ const featured=featuredEvent(past);
+ const visibleFeatured=featured&&select.some(g=>String(g.id)===String(featured.id))?featured:null;
+ const ordered=visibleFeatured?[visibleFeatured,...select.filter(g=>String(g.id)!==String(visibleFeatured.id))]:select;
+ if(ordered.length)return '<div class="archive-grid">'+ordered.map(g=>archiveCard(g,!!visibleFeatured&&String(g.id)===String(visibleFeatured.id))).join('')+'</div>';
+
  if(!past.length&&demoAllowed&&archiveFilter!=='practice')return '<div class="archive-grid sample-archive-grid">'+demoEvents.map(demoArchiveCard).join('')+'</div>';
  return '<div class="empty-archive">'+(archiveFilter==='practice'?'아직 사부작 기록이 없어요. 이모들의 다음 실험을 기다려 주세요.':archiveFilter==='official'?'아직 등록된 공식 모임이 없습니다.':'아직 등록된 식탁 기록이 없습니다.')+'</div>'
 }
@@ -343,7 +356,7 @@ function timestamp(t){try{return new Intl.DateTimeFormat('ko-KR',{dateStyle:'med
 function heading(title,en,sub='',extra=''){return `<div class="section-head"><div><span class="eyebrow">${en}</span><h2>${title}</h2></div>${sub?'<p>'+sub+'</p>':''}${extra?'<div class="row">'+extra+'</div>':''}</div>`}
 function archiveCard(g,featured=false){
  let image=cover(g), pp=photos.filter(p=>p.gathering_id===g.id).length,cc=comments.filter(c=>c.gathering_id===g.id).length;
- return `<a class="archive-card ${featured?'featured':''}" href="#event-${g.id}"><div class="archive-media">${img(image)||'<div class="placeholder"><div>IMOKASE<span>사진 준비 중</span></div></div>'}</div><div class="archive-meta"><div class="archive-type-line">${recordBadge(g)}<span class="eyebrow">${esc(eventDate(g))}</span></div><h3>${esc(g.title)}</h3>${g.theme?'<p>'+esc(g.theme)+'</p>':''}${g.menu_list?'<p class="summary">'+esc(g.menu_list)+'</p>':''}<div class="meta-bottom"><span>사진 ${pp} · 댓글 ${cc}</span><span class="read-link">기록 읽기 →</span></div></div></a>`
+ return `<a class="archive-card ${featured?'featured':''}" href="#event-${g.id}"><div class="archive-media">${img(image)||'<div class="placeholder"><div>IMOKASE<span>사진 준비 중</span></div></div>'}</div><div class="archive-meta"><div class="archive-type-line">${recordBadge(g)}${admin&&isFeaturedPinned(g)?'<span class="record-tag pinned">메인 고정</span>':''}<span class="eyebrow">${esc(eventDate(g))}</span></div><h3>${esc(g.title)}</h3>${g.theme?'<p>'+esc(g.theme)+'</p>':''}${g.menu_list?'<p class="summary">'+esc(g.menu_list)+'</p>':''}<div class="meta-bottom"><span>사진 ${pp} · 댓글 ${cc}</span><span class="read-link">기록 읽기 →</span></div></div></a>`
 }
 function render(){
  let id=location.hash.match(/^#event-(\d+)$/);current=id?events.find(g=>String(g.id)===id[1]&&(admin||g.status!=='draft')):null;
@@ -393,8 +406,26 @@ function postAdminTools(g,invitation=false){
  const id=Number(g.id);
  const edit='<button type="button" class="admin-text-button" onclick="editEvent('+id+')">'+(invitation?'초대장 수정':'글 수정')+'</button>';
  const roster=recordType(g)==='official'?'<button type="button" class="admin-text-button" onclick="adminRsvp('+id+')">참석 명단</button>':'';
+ const pinned=isFeaturedPinned(g);
+ const pin=g.status==='archived'?'<button type="button" aria-pressed="'+pinned+'" class="admin-text-button'+(pinned?' pin-active':'')+'" onclick="toggleFeatured('+id+',this)">'+(pinned?'메인 고정 해제':'메인 고정')+'</button>':'';
  const remove='<button type="button" class="admin-text-button danger" onclick="deleteEvent('+id+')">삭제</button>';
- return '<div class="admin-post-tools" aria-label="관리자 글 관리">'+edit+roster+remove+'</div>'
+ return '<div class="admin-post-tools" aria-label="관리자 글 관리">'+edit+pin+roster+remove+'</div>'
+
+}
+async function toggleFeatured(id,button){
+ if(!admin)return;
+ const g=events.find(x=>String(x.id)===String(id)&&x.status==='archived');
+ if(!g)return;
+ const next=isFeaturedPinned(g)?null:g.id;
+ if(button)button.disabled=true;
+ try{
+  const updated=check(await sb.from('site_settings').update({featured_gathering_id:next}).eq('id',1).select('featured_gathering_id').single());
+  if(String(updated.featured_gathering_id)!==String(next))throw Error('메인 기록 설정을 저장하지 못했습니다.');
+  settings.featured_gathering_id=updated.featured_gathering_id;
+  archiveFilter='all';
+  render();
+ }catch(e){alert('메인 기록 설정 실패: '+(e.message||'잠시 후 다시 시도해 주세요.'))}
+ finally{if(button)button.disabled=false}
 }
 function invite(g){
  let rr=rsvps.filter(r=>r.gathering_id===g.id);
@@ -467,14 +498,16 @@ async function submitGuest(e,t,id=null,parentId=null){
 }
 async function like(id){await action(async()=>{if(likes.some(l=>l.photo_id===id&&l.visitor_id===visitor))return alert('이미 좋아요를 남겼어요.');check(await sb.from('photo_likes').insert({photo_id:id,visitor_id:visitor}));await load()})}async function compress(file){let bitmap=await createImageBitmap(file);let scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');c.width=Math.round(bitmap.width*scale);c.height=Math.round(bitmap.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);bitmap.close();return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('이미지 변환 실패')),'image/jpeg',.85))}async function store(file,folder){let blob=await compress(file),path=folder+'/'+crypto.randomUUID()+'.jpg';check(await sb.storage.from('imokase-photos').upload(path,blob,{contentType:'image/jpeg'}));return {path,url:sb.storage.from('imokase-photos').getPublicUrl(path).data.publicUrl}}function upload(id,official=false){const g=events.find(x=>String(x.id)===String(id)),practice=recordType(g)==='practice';if(!g||(!admin&&(practice||g.status!=='archived')))return alert('이모들만 사진을 올릴 수 있는 기록이에요.');dialog('<h2>사진 올리기</h2>'+authorField('uploader_name')+field('caption','사진 설명')+(admin?field('dish_name','요리 이름')+area('description','요리 설명')+(practice?'':'<label><input style="width:auto" type="checkbox" name="official" '+(official?'checked':'')+'> 공식 사진</label>'):'')+'<label>사진 선택<input type="file" name="files" accept="image/*" multiple required></label>',async(d,f)=>{d.uploader_name=d.uploader_name.trim();if(!d.uploader_name||d.uploader_name.length>40)throw Error('닉네임은 1~40자로 입력해주세요.');if(!admin&&reservedNick(d.uploader_name))throw Error('이 닉네임은 이모 전용이에요. 다른 닉네임을 입력해 주세요.');if(f.elements.files.files.length>10)throw Error('한 번에 사진 10장까지 등록할 수 있습니다.');for(let file of f.elements.files.files){let s=await store(file,admin?'official':'guest');check(await sb.from('photos').insert({gathering_id:id,uploader_name:d.uploader_name,caption:d.caption,dish_name:d.dish_name||null,description:d.description||null,is_official:practice||!!d.official,image_url:s.url,storage_path:s.path}))}if(!admin)localStorage.setItem('imokase_nick',d.uploader_name)},'사진 등록')}function editSettings(){dialog('<h2>홈페이지 소개 수정</h2>'+['site_title','english_title','subtitle','opening_hours','closed_days','price_info','hosts','footer_text'].map((k,i)=>field(k,['제목','영문 제목','부제','영업시간','정기휴무','가격','운영진','인사말'][i],(k==='subtitle'?displaySubtitle():k==='hosts'?displayHosts():settings[k]))).join('')+area('introduction','소개말',settings.introduction)+'<label>로고 변경<input type="file" name="logo" accept="image/*"></label><label>메인 사진 변경<input type="file" name="hero" accept="image/*"></label>',async(d,f)=>{delete d.logo;delete d.hero;for(let k of ['logo','hero'])if(f.elements[k].files.length)d[k+'_url']=(await store(f.elements[k].files[0],'official')).url;check(await sb.from('site_settings').update(d).eq('id',1))})}function eventDateFields(g){
  const parsed=parseEventDate(g),local=parsed?.local||'',day=local.slice(0,10),hour=parsed?.hasTime?local.slice(11,13):'',minute=parsed?.hasTime?local.slice(14,16):'';
- const options=(length,selected,suffix)=>Array.from({length},(_,n)=>{const value=String(n).padStart(2,'0');return '<option value="'+value+'" '+(selected===value?'selected':'')+'>'+value+suffix+'</option>'}).join('');
- return '<fieldset class="event-datetime"><legend>날짜 및 시간 <small>도하 기준 · 24시간제</small></legend><label for="event-day">날짜</label><div class="event-calendar"><input id="event-day" name="event_day" type="date" required value="'+esc(day)+'" onclick="openEventCalendar(this)"><button class="secondary" type="button" onclick="openEventCalendar(this.previousElementSibling)">달력 열기</button></div><div class="event-time-fields"><label>시<select name="event_hour" required><option value="" '+(!hour?'selected':'')+' disabled>시간 선택</option>'+options(24,hour,'시')+'</select></label><label>분<select name="event_minute" required><option value="" '+(!minute?'selected':'')+' disabled>분 선택</option>'+options(60,minute,'분')+'</select></label></div></fieldset>'
+ const options=(values,selected,suffix)=>values.map(n=>{const value=String(n).padStart(2,'0');return '<option value="'+value+'" '+(selected===value?'selected':'')+'>'+value+suffix+'</option>'}).join('');
+ const minuteOptions=['00','30'];if(minute&&!minuteOptions.includes(minute))minuteOptions.push(minute);minuteOptions.sort();
+ return '<fieldset class="event-datetime"><legend>날짜 및 시간 <small>도하 기준 · 24시간제</small></legend><label for="event-day">날짜</label><div class="event-calendar"><input id="event-day" name="event_day" type="date" required value="'+esc(day)+'" onclick="openEventCalendar(this)"><button class="secondary" type="button" onclick="openEventCalendar(this.previousElementSibling)">달력 열기</button></div><div class="event-time-fields"><label>시<select name="event_hour" required><option value="" '+(!hour?'selected':'')+' disabled>시간 선택</option>'+options(Array.from({length:24},(_,n)=>n),hour,'시')+'</select></label><label>분<select name="event_minute" required><option value="" '+(!minute?'selected':'')+' disabled>분 선택</option>'+options(minuteOptions,minute,'분')+'</select></label></div></fieldset>'
 }
 function openEventCalendar(input){if(!input)return;try{if(typeof input.showPicker==='function'){input.showPicker();return}}catch(e){}input.focus()}
-function eventDatePayload(d){
+function eventDatePayload(d,g={}){
  const day=String(d.event_day||''),h=String(d.event_hour||''),m=String(d.event_minute||'');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!/^([01]\d|2[0-3])$/.test(h)||!/^([0-5]\d)$/.test(m))throw Error('달력에서 날짜를 선택하고 시간과 분을 골라주세요.');
  const local=day+'T'+h+':'+m;
+ if(!['00','30'].includes(m)&&parseEventDate(g)?.local!==local)throw Error('시간은 정각 또는 30분 단위로 선택해 주세요.');
  const date=new Date(local+'Z');if(isNaN(date)||date.toISOString().slice(0,16)!==local)throw Error('올바른 날짜를 선택해 주세요.');
  d.event_at=new Date(local+'+03:00').toISOString();d.date_str=day.replace(/-/g,'.')+' '+h+':'+m;
  delete d.event_day;delete d.event_hour;delete d.event_minute;
@@ -485,7 +518,7 @@ function editEvent(id,initialStatus='draft'){
  const typeField='<label>기록 유형<select name="record_type" onchange="syncEventType()"><option value="official" '+(type==='official'?'selected':'')+'>공식 모임</option><option value="practice" '+(type==='practice'?'selected':'')+'>이모들의 사부작</option></select></label>';
  dialog('<h2>'+(id?'기록 수정':'새 식탁 기록')+'</h2>'+typeField+field('title','기록 제목',g.title)+eventDateFields(g)+field('location','장소',g.location||'Villa 4')+field('theme','테마',g.theme)+area('menu_list','메뉴 (한 줄씩)',g.menu_list)+area('story','그날의 이야기',g.story)+`<label>상태<select name="status">${['draft','upcoming','archived'].map((v,i)=>'<option value="'+v+'" '+(v===(g.status||initialStatus)?'selected':'')+'>'+['작성 중','초대 중','지난 식탁'][i]+'</option>').join('')}</select></label><div class="event-options" id="official-options">${field('dress_code','드레스코드',g.dress_code)}<label><input type="checkbox" style="width:auto" name="rsvp_open" ${g.rsvp_open?'checked':''}> 참석 신청 열기</label><label>초대장 이미지<input type="file" name="invitation" accept="image/*"></label></div><label>대표 사진<input type="file" name="cover" accept="image/*"></label>`,async(d,f)=>{
   if(!d.title.trim())throw Error('제목을 입력하세요.');
-  d.title=d.title.trim();eventDatePayload(d);
+  d.title=d.title.trim();eventDatePayload(d,g);
   if(d.record_type==='practice'){if(d.status==='upcoming')throw Error('사부작은 초대장을 열 수 없습니다.');d.rsvp_open=false;d.dress_code=g.dress_code||null;}else{d.rsvp_open=!!d.rsvp_open;}
   for(let k of ['invitation','cover']){delete d[k];if((k!=='invitation'||d.record_type==='official')&&f.elements[k].files.length)d[k+'_url']=(await store(f.elements[k].files[0],'official')).url}
   check(await(id?sb.from('gatherings').update(d).eq('id',id):sb.from('gatherings').insert(d)));
