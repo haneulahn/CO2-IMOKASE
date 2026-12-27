@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- IMOKASE V15 | 2026-12-27 -->
+<!-- IMOKASE V16 | 2026-12-27 -->
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>이모카세 | IMOKASE</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
@@ -259,7 +259,7 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
 .invite-main .invitation-image-tools{margin:8px 0 13px}
 .invite-main .invitation-image-tools button,.story-invitation .invitation-image-tools button{min-height:34px;padding:5px 9px;font-size:12px}
 
-/* V15 · Archive pagination and photo picker */
+/* V16 · Archive pagination and photo picker */
 .archive-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 4px;flex-wrap:wrap}
 .archive-page-numbers{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
 .archive-pagination button{background:transparent;border:1px solid transparent;color:var(--wine);padding:6px 10px;min-width:38px;min-height:40px;font-size:13px;line-height:1.2;border-radius:4px}
@@ -270,8 +270,6 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
 .archive-pagination .archive-page-prev,.archive-pagination .archive-page-next{border-color:var(--line);white-space:nowrap}
 .page-gap{color:var(--muted);font-size:14px;padding:0 2px}
 .upload-picker .upload-library-button{font-weight:600}
-.upload-picker .upload-camera-button{display:none}
-@media(any-pointer:coarse){.upload-picker .upload-camera-button{display:inline-flex;align-items:center;justify-content:center}}
 @media(max-width:460px){.archive-pagination{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:20px}.archive-page-numbers{grid-column:1/-1;grid-row:1}.archive-page-prev{grid-column:1;grid-row:2;justify-self:end}.archive-page-next{grid-column:2;grid-row:2;justify-self:start}.archive-pagination button{min-width:36px;padding:6px 9px}}
 </style></head><body><header><div class="header-inner"><a class="wordmark" href="#home">IMOKASE<span>VILLA 4 · DOHA</span></a><nav aria-label="주 메뉴"><a class="home-nav" href="#home">홈</a><a href="#invitation">초대장</a><a href="#archive">모임 기록</a><a href="#guestbook">방명록</a></nav></div></header>
 <main id="app"><p>식탁을 준비하고 있습니다…</p></main>
@@ -629,7 +627,7 @@ function upload(id,official=false){
  const g=events.find(x=>String(x.id)===String(id)),practice=recordType(g)==='practice',isAdmin=admin;
  if(!g||(!isAdmin&&(practice||g.status!=='archived')))return alert('이모들만 사진을 올릴 수 있는 기록이에요.');
  const items=[];let serial=0,busy=false,registered=0;
- dialog('<h2>사진 올리기</h2>'+authorField('uploader_name')+(isAdmin&&!practice?'<label><input style="width:auto" type="checkbox" name="official" '+(official?'checked':'')+'> 공식 사진</label>':'')+'<div class="upload-picker"><button type="button" class="secondary upload-library-button" id="upload-pick-button">사진첩에서 선택</button><button type="button" class="secondary upload-camera-button" id="upload-camera-button">카메라</button><span id="upload-count" class="upload-count" aria-live="polite">0 / 10장</span><input type="file" id="upload-files" accept="image/*" multiple hidden><input type="file" id="upload-camera-file" accept="image/*" capture="environment" hidden></div><p class="upload-help" id="upload-help">사진을 선택하면 사진별 설명을 입력할 수 있어요.</p><div class="upload-items" id="upload-items"></div>',async(d,f)=>{
+ dialog('<h2>사진 올리기</h2>'+authorField('uploader_name')+(isAdmin&&!practice?'<label><input style="width:auto" type="checkbox" name="official" '+(official?'checked':'')+'> 공식 사진</label>':'')+'<div class="upload-picker"><button type="button" class="secondary upload-library-button" id="upload-pick-button">사진 선택</button><span id="upload-count" class="upload-count" aria-live="polite">0 / 10장</span><input type="file" id="upload-files" accept="image/*" multiple hidden></div><p class="upload-help" id="upload-help">사진을 선택하면 사진별 설명을 입력할 수 있어요.</p><div class="upload-items" id="upload-items"></div>',async(d,f)=>{
   d.uploader_name=String(d.uploader_name||'').trim();
   if(!d.uploader_name||d.uploader_name.length>40)throw Error('닉네임은 1~40자로 입력해주세요.');
   if(!admin&&reservedNick(d.uploader_name))throw Error('이 닉네임은 이모 전용이에요. 다른 닉네임을 입력해 주세요.');
@@ -647,18 +645,17 @@ function upload(id,official=false){
    if(!isAdmin)localStorage.setItem('imokase_nick',d.uploader_name);
   }finally{busy=false;setCloseDisabled(false);renderUpload()}
  },'사진 등록');
- const form=$('#editForm'),fileInput=$('#upload-files'),cameraInput=$('#upload-camera-file'),pick=$('#upload-pick-button'),camera=$('#upload-camera-button'),list=$('#upload-items'),count=$('#upload-count'),help=$('#upload-help');
+ const form=$('#editForm'),fileInput=$('#upload-files'),pick=$('#upload-pick-button'),list=$('#upload-items'),count=$('#upload-count'),help=$('#upload-help');
  function setCloseDisabled(disabled){const close=form.querySelector('.row > button[type=button]');if(close)close.disabled=disabled}
  function renderUpload(){
   list.innerHTML=items.map((item,index)=>uploadItemMarkup(item,index,isAdmin,busy)).join('');
-  pick.disabled=camera.disabled=busy||items.length+registered>=10;
-  pick.textContent=items.length||registered?'사진첩에서 더 선택':'사진첩에서 선택';
+  pick.disabled=busy||items.length+registered>=10;
+  pick.textContent=items.length||registered?'사진 더 추가':'사진 선택';
   count.textContent=busy?(registered+'장 등록 완료 · '+items.length+'장 남음'):(items.length+'장 선택'+(registered?' · '+registered+'장 등록 완료':'')+' / 최대 10장');
   help.textContent=items.length?'사진별 설명은 선택사항이에요. 비워두어도 등록할 수 있어요.':'사진을 선택하면 사진별 설명을 입력할 수 있어요.';
  }
  function openPicker(input){if(busy||items.length+registered>=10)return;try{if(typeof input.showPicker==='function'){input.showPicker();return}}catch(e){}input.click()}
  pick.addEventListener('click',()=>openPicker(fileInput));
- camera.addEventListener('click',()=>openPicker(cameraInput));
  function addSelectedPhotos(input){
   if(busy){input.value='';return}
   let excluded=0,invalid=0;
@@ -673,7 +670,6 @@ function upload(id,official=false){
   if(excluded||invalid)help.textContent=[excluded?'한 번에 최대 10장까지 등록할 수 있어요. 초과 사진은 제외했어요.':'',invalid?'이미지 파일이 아닌 항목은 제외했어요.':''].filter(Boolean).join(' ');
  }
  fileInput.addEventListener('change',()=>addSelectedPhotos(fileInput));
- cameraInput.addEventListener('change',()=>addSelectedPhotos(cameraInput));
  list.addEventListener('input',e=>{
   const key=e.target.dataset?.item,field=e.target.dataset?.value;
   const item=items.find(x=>String(x.key)===key);
