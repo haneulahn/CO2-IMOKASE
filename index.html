@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- IMOKASE V16 | 2026-12-27 -->
+<!-- IMOKASE V17 | 2026-12-27 -->
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>이모카세 | IMOKASE</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
@@ -259,7 +259,7 @@ footer{background:var(--wood);color:#efe2ce;text-align:center;padding:32px 20px}
 .invite-main .invitation-image-tools{margin:8px 0 13px}
 .invite-main .invitation-image-tools button,.story-invitation .invitation-image-tools button{min-height:34px;padding:5px 9px;font-size:12px}
 
-/* V16 · Archive pagination and photo picker */
+/* V17 · Archive pagination and photo picker */
 .archive-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 4px;flex-wrap:wrap}
 .archive-page-numbers{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
 .archive-pagination button{background:transparent;border:1px solid transparent;color:var(--wine);padding:6px 10px;min-width:38px;min-height:40px;font-size:13px;line-height:1.2;border-radius:4px}
@@ -406,10 +406,13 @@ function archiveResults(){
  const featured=featuredEvent(past);
  const visibleFeatured=featured&&select.some(g=>String(g.id)===String(featured.id))?featured:null;
  const ordered=visibleFeatured?[visibleFeatured,...select.filter(g=>String(g.id)!==String(visibleFeatured.id))]:select;
- const total=Math.max(1,Math.ceil(ordered.length/ARCHIVE_PAGE_SIZE));
+ const firstPageSize=ARCHIVE_PAGE_SIZE+(visibleFeatured?1:0);
+ const total=1+Math.ceil(Math.max(0,ordered.length-firstPageSize)/ARCHIVE_PAGE_SIZE);
  archivePage=Math.min(total,Math.max(1,archivePage));
  if(ordered.length){
-  const pageItems=ordered.slice((archivePage-1)*ARCHIVE_PAGE_SIZE,archivePage*ARCHIVE_PAGE_SIZE);
+  const start=archivePage===1?0:firstPageSize+(archivePage-2)*ARCHIVE_PAGE_SIZE;
+  const end=archivePage===1?firstPageSize:start+ARCHIVE_PAGE_SIZE;
+  const pageItems=ordered.slice(start,end);
   return '<div class="archive-grid">'+pageItems.map(g=>archiveCard(g,archivePage===1&&!!visibleFeatured&&String(g.id)===String(visibleFeatured.id))).join('')+'</div>'+archivePagination(total,archivePage)
  }
  if(!past.length&&demoAllowed&&archiveFilter!=='practice')return '<div class="archive-grid sample-archive-grid">'+demoEvents.map(demoArchiveCard).join('')+'</div>';
